@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="admin.css">
-  <link rel="stylesheet" href="themes.css">
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/themes.css">
 </head>
 <body>
   <script>
@@ -21,8 +21,14 @@
   <!-- Toast Notification Container -->
   <div class="admin-toast-container" id="adminToastContainer"></div>
 
+  <div id="sessionView" class="login-view">
+    <div class="login-card">
+      <p id="sessionStatus" role="status">Checking your session…</p>
+      <button type="button" class="btn-admin-primary" id="retrySession" style="display:none">Retry</button>
+    </div>
+  </div>
   <!-- LOGIN VIEW -->
-  <div class="login-view" id="loginView">
+  <div class="login-view" id="loginView" style="display:none">
     <div class="login-card">
       <div class="login-badge">
         <span class="pulse-dot"></span> <span>SECURE ACCESS GATEWAY</span>
@@ -43,8 +49,7 @@
           <span>Authenticate Session ➔</span>
         </button>
       </form>
-      <div class="login-alert" id="loginAlert"></div>
-      <div class="login-hint">Default Dev Credentials: <code>admin</code> / <code>admin123</code></div>
+      <div class="login-alert" id="loginAlert" role="alert"></div>
     </div>
   </div>
 
@@ -210,6 +215,7 @@
                   <option value="violet">🟣 Cyber Violet</option>
                   <option value="cyan">🔵 Electric Cyan</option>
                   <option value="amber">🟠 Sunset Amber</option>
+                  <option value="red">🔴 Crimson Rush</option>
                 </select>
               </div>
             </div>
@@ -586,6 +592,6 @@
     </div>
   </div>
 
-  <script src="admin.js"></script>
+  <script src="/admin.js"></script>
 </body>
 </html>

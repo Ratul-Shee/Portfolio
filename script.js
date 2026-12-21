@@ -273,15 +273,19 @@ function initPortfolioApp() {
   }
 
   const themes = Array.from(themeOpts, option => option.dataset.theme);
-  let currentTheme = preferences.getItem('ratul_portfolio_theme') || 'emerald';
+  let customTheme=themes.includes(preferences.getItem('ratul_portfolio_theme'));
+  let currentTheme=preferences.getItem('ratul_portfolio_theme') || preferences.getItem('ratul_site_default') || 'emerald';
 
-  function setTheme(theme) {
+  function setTheme(theme,remember=true) {
     if(!themes.includes(theme)) theme='emerald';
     const changed=!document.body.classList.contains('theme-'+theme);
     currentTheme=theme;
     document.body.classList.remove(...themes.map(name=>'theme-'+name));
     document.body.classList.add('theme-'+theme);
-    preferences.setItem('ratul_portfolio_theme',theme);
+    if(remember){
+      customTheme=true;
+      preferences.setItem('ratul_portfolio_theme',theme);
+    }
     themeOpts.forEach(opt=>{
       const selected=opt.dataset.theme===theme;
       opt.classList.toggle('active',selected);
@@ -305,7 +309,7 @@ function initPortfolioApp() {
     }
   }
   showThemes(false);
-  setTheme(currentTheme);
+  setTheme(currentTheme,false);
 
   if (themeTriggerBtn && themePopup) {
     themeTriggerBtn.addEventListener('click', (e) => {
@@ -423,8 +427,11 @@ function initPortfolioApp() {
     step();
   }
 
-  if (heroTyped) {
-    typeWriter(heroTyped, defaultTypedMsg, 16);
+  if(heroTyped){
+    heroTyped.closest('details').addEventListener('toggle',()=>{
+      if(prefersReduced)heroTyped.textContent=defaultTypedMsg;
+      else typeWriter(heroTyped,defaultTypedMsg,16);
+    },{once:true});
   }
 
   /* =========================================================
@@ -889,14 +896,14 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
 
     const counterEls = document.querySelectorAll('.counter-num');
     counterEls.forEach(el => {
-      const target = parseInt(el.getAttribute('data-target'), 10) || 0;
+      const target = parseInt(el.dataset.target,10)||0;
       if(prefersReduced){el.textContent=target;return}
       let count = 0;
       const step = Math.max(1, Math.floor(target / 30));
       const interval = setInterval(() => {
         count += step;
-        if (count >= target) {
-          el.textContent = target;
+        if (count >= target || target!==Number(el.dataset.target)) {
+          el.textContent = el.dataset.target;
           clearInterval(interval);
         } else {
           el.textContent = count;
@@ -956,6 +963,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
         });
       }, { threshold: 0.01, rootMargin: '0px 0px -40px 0px' });
 
+      document.documentElement.classList.add('reveal-enabled');
       revealEls.forEach(el => io.observe(el));
     } else {
       revealEls.forEach(el => el.classList.add('in'));
@@ -1028,8 +1036,10 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
      23. Dynamic Portfolio Fetcher & MongoDB Hydration
      ========================================================= */
   async function loadDynamicPortfolio() {
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
     try {
-      const res = await fetch(`${API_BASE}/portfolio`);
+      const res = await fetch(`${API_BASE}/portfolio`,{cache:'no-store',signal:controller.signal});
       const json = await res.json();
       if (!json.success || !json.data) return;
 
@@ -1037,6 +1047,10 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
 
       // 1. Hydrate Profile
       if (profile) {
+        if(themes.includes(profile.defaultTheme)){
+          preferences.setItem('ratul_site_default',profile.defaultTheme);
+          if(!customTheme)setTheme(profile.defaultTheme,false);
+        }
         if (profile.name) {
           document.querySelectorAll('.hero-name-gradient').forEach(el => el.textContent = profile.name);
           const resumeName = document.querySelector('.resume-name');
@@ -1054,12 +1068,14 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
           defaultTypedMsg = profile.terminalWhoami;
         }
         if (profile.metrics) {
-          const metricEls = document.querySelectorAll('.counter-num');
-          if (metricEls.length >= 3) {
-            metricEls[0].setAttribute('data-target', profile.metrics.languages || 4);
-            metricEls[1].setAttribute('data-target', profile.metrics.cleanCodePct || 100);
-            metricEls[2].setAttribute('data-target', profile.metrics.repos || 15);
-          }
+          const {languages,cleanCodePct,gradYear,repos}=profile.metrics;
+          document.querySelectorAll('.counter-num').forEach((el,i)=>{
+            const value=[languages,cleanCodePct,repos][i];
+            if(value==null)return;
+            el.dataset.target=value;
+            if(animatedCounters)el.textContent=value;
+          });
+          if(gradYear)document.getElementById('gradYear').textContent=gradYear;
         }
 
         // Dynamic Social Links from DB
@@ -1219,9 +1235,36 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
 
     } catch (e) {
       console.warn('Using embedded portfolio dataset fallback.');
+    } finally {
+      clearTimeout(timer);
     }
   }
-  loadDynamicPortfolio().finally(initScrollReveal);
+
+  // Re-align a fragment after CMS content changes the heights above it.
+  // Respect native scroll restoration and never pull a visitor back after input.
+  const initialHash=location.hash;
+  let interacted=false;
+  for(const event of ['wheel','touchstart','pointerdown','keydown']){
+    window.addEventListener(event,()=>{interacted=true},{once:true,passive:true});
+  }
+  function syncPosition(){
+    const section=sections.find(el=>'#'+el.id===initialHash);
+    if(section && !interacted && location.hash===initialHash &&
+       performance.getEntriesByType('navigation')[0]?.type!=='back_forward'){
+      section.scrollIntoView({behavior:'instant',block:'start'});
+    }
+    lastScroll=window.scrollY;
+    onScroll();
+    markSection();
+  }
+  window.addEventListener('pageshow',()=>{
+    syncPosition();
+    document.documentElement.classList.add('ready');
+  });
+  loadDynamicPortfolio().finally(()=>{
+    initScrollReveal();
+    requestAnimationFrame(syncPosition);
+  });
 
   /* =========================================================
      24. Interactive Contact Form Validation & Submission

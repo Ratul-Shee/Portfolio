@@ -4,7 +4,20 @@
    ========================================================= */
 
 const API_BASE = '/api';
-let authToken = localStorage.getItem('ratul_admin_token') || null;
+let authToken=null;
+try { authToken=localStorage.getItem('ratul_admin_token'); } catch {}
+const sessionView=document.getElementById('sessionView');
+const sessionStatus=document.getElementById('sessionStatus');
+const retrySession=document.getElementById('retrySession');
+
+function clearSession(){
+  authToken=null;
+  try { localStorage.removeItem('ratul_admin_token'); } catch {}
+  try { sessionStorage.removeItem('adminTab'); } catch {}
+  loginForm.reset();
+  toggleMobileSidebar(false);
+  showLogin();
+}
 
 // DOM Elements
 const loginView = document.getElementById('loginView');
@@ -24,38 +37,44 @@ function showAdminToast(msg) {
   setTimeout(() => toast.remove(), 3400);
 }
 
-// Check session on load
+// Keep the login form and editor hidden until the server resolves the session.
 async function initSession() {
-  if (!authToken) {
-    showLogin();
-    return;
-  }
+  if (!authToken) return showLogin();
+  sessionView.style.display='flex';
+  loginView.style.display=dashboardView.style.display='none';
+  retrySession.style.display='none';
+  sessionStatus.textContent='Checking your session…';
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
   try {
-    const res = await fetch(`${API_BASE}/auth/me`, {
-      headers: { 'Authorization': `Bearer ${authToken}` }
-    });
-    const data = await res.json();
-    if (data.success) {
-      showDashboard();
-      loadAllDashboardData();
-      checkSmtpStatus();
-    } else {
-      showLogin();
-    }
-  } catch (err) {
-    showLogin();
+    const res=await authFetch(API_BASE+'/auth/me',{signal:controller.signal});
+    if(!authToken)return;
+    if(!res.ok || !(await res.json()).success)throw new Error('Session unavailable');
+    await openDashboard(controller.signal);
+  } catch {
+    if(!authToken)return;
+    sessionStatus.textContent='Could not load the dashboard. Check your connection and retry.';
+    retrySession.style.display='block';
+  } finally {
+    clearTimeout(timer);
   }
 }
-initSession();
+retrySession.onclick=initSession;
 
 function showLogin() {
-  if (loginView) loginView.style.display = 'flex';
-  if (dashboardView) dashboardView.style.display = 'none';
+  sessionView.style.display=dashboardView.style.display='none';
+  loginView.style.display='flex';
 }
 
-function showDashboard() {
-  if (loginView) loginView.style.display = 'none';
-  if (dashboardView) dashboardView.style.display = 'flex';
+async function openDashboard(signal) {
+  if(!await loadAllDashboardData(signal))throw new Error('Portfolio unavailable');
+  if(!authToken)return;
+  let tab='overview';
+  try { tab=sessionStorage.getItem('adminTab') || tab; } catch {}
+  selectTab([...navItems].find(item=>item.dataset.tab===tab) || navItems[0],false);
+  sessionView.style.display=loginView.style.display='none';
+  dashboardView.style.display='flex';
+  checkSmtpStatus();
 }
 
 // 1. Authentication Handlers
@@ -76,11 +95,10 @@ if (loginForm) {
 
       if (data.success && data.token) {
         authToken = data.token;
-        localStorage.setItem('ratul_admin_token', authToken);
-        showDashboard();
-        loadAllDashboardData();
-        checkSmtpStatus();
-        showAdminToast('✅ Welcome, Admin! Session authenticated.');
+        try { localStorage.setItem('ratul_admin_token',authToken); }
+        catch { showAdminToast('Storage unavailable. Sign in again after refreshing.'); }
+        loginForm.reset();
+        await initSession();
       } else {
         loginAlert.textContent = data.error || 'Invalid admin credentials.';
       }
@@ -92,9 +110,7 @@ if (loginForm) {
 
 if (logoutBtn) {
   logoutBtn.addEventListener('click', () => {
-    authToken = null;
-    localStorage.removeItem('ratul_admin_token');
-    showLogin();
+    clearSession();
     showAdminToast('🚪 Session terminated.');
   });
 }
@@ -140,8 +156,7 @@ const tabMeta = {
   settings:  { title: 'Settings & Gmail SMTP', sub: 'Configure Gmail App Password, credentials & database backups' }
 };
 
-navItems.forEach(item => {
-  item.addEventListener('click', () => {
+function selectTab(item,refresh=true) {
     navItems.forEach(n => n.classList.remove('active'));
     tabContents.forEach(t => t.classList.remove('active'));
 
@@ -155,13 +170,14 @@ navItems.forEach(item => {
       tabSubtitle.textContent = tabMeta[tabKey].sub;
     }
 
-    if (tabKey === 'messages') loadMessages();
-    if (tabKey === 'settings') checkSmtpStatus();
+    try { sessionStorage.setItem('adminTab',tabKey); } catch {}
+    if (refresh && tabKey === 'messages') loadMessages();
+    if (refresh && tabKey === 'settings') checkSmtpStatus();
 
     // Auto-close sidebar on mobile after selecting tab
     toggleMobileSidebar(false);
-  });
-});
+}
+navItems.forEach(item=>item.addEventListener('click',()=>selectTab(item)));
 
 // Helper for authenticated requests
 async function authFetch(url, options = {}) {
@@ -170,15 +186,21 @@ async function authFetch(url, options = {}) {
   if (!(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
-  return fetch(url, { ...options, headers });
+  const token=authToken;
+  const res=await fetch(url,{...options,headers,cache:'no-store'});
+  if(res.status===401 && token===authToken){
+    clearSession();
+    loginAlert.textContent='Session expired. Please sign in again.';
+  }
+  return res;
 }
 
 // 3. Load Master Portfolio Data
-async function loadAllDashboardData() {
+async function loadAllDashboardData(signal) {
   try {
-    const res = await fetch(`${API_BASE}/portfolio`);
+    const res = await fetch(`${API_BASE}/portfolio`,{cache:'no-store',signal});
     const json = await res.json();
-    if (!json.success || !json.data) return;
+    if (!res.ok || !json.success || !json.data) throw new Error("Portfolio unavailable");
 
     const { profile, projects, skills, timeline } = json.data;
 
@@ -218,9 +240,10 @@ async function loadAllDashboardData() {
     renderSkillsAdmin(skills || []);
     renderTimelineAdmin(timeline || []);
     loadMessages();
-
+    return true;
   } catch (err) {
-    console.error('Failed to load dashboard data:', err);
+    if(!signal)showAdminToast('Could not refresh portfolio data. Please retry.');
+    return false;
   }
 }
 
@@ -943,3 +966,6 @@ function escapeHtml(str) {
   if (!str) return '';
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+// Start once all form bindings and tab metadata are initialized.
+initSession();

@@ -10,7 +10,7 @@ const ProfileSchema = new mongoose.Schema({
   bioStory: [{ type: String }],
   avatarUrl: { type: String, default: 'profile.jpg' },
   resumeUrl: { type: String, default: '#' },
-  defaultTheme: { type: String, default: 'emerald', enum: ['emerald', 'violet', 'cyan', 'amber'] },
+  defaultTheme: { type: String, default: 'emerald', enum: ['emerald', 'violet', 'cyan', 'amber', 'red'] },
   socials: {
     github: { type: String, default: 'https://github.com/Ratul-Shee/' },
     linkedin: { type: String, default: 'https://www.linkedin.com/in/ratul-shee/' },

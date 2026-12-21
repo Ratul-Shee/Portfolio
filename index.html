@@ -36,8 +36,13 @@
 </head>
 <body class="theme-emerald">
 
-  <!-- Ambient WebGL / Canvas Gravity Constellation -->
-  
+  <script>
+    // Apply the last palette before drawing the first frame.
+    try {
+      const theme=localStorage.getItem('ratul_portfolio_theme') || localStorage.getItem('ratul_site_default');
+      if(['emerald','violet','cyan','amber','red'].includes(theme)) document.body.className='theme-'+theme;
+    } catch {}
+  </script>
 
   <!-- Celebratory Confetti Canvas -->
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -557,7 +562,7 @@
               </div>
               <div class="metric-box">
                 <div class="metric-num-wrap">
-                  <span class="metric-value">2027</span>
+                  <span class="metric-value" id="gradYear">2027</span>
                 </div>
                 <span class="metric-title">BCA Graduation</span>
               </div>
