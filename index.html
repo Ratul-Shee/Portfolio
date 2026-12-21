@@ -3,6 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // Reset only explicit reloads, before the browser can restore a section.
+    if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+      document.documentElement.classList.add('reloading');
+      history.scrollRestoration = 'manual';
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+      document.addEventListener('DOMContentLoaded', () => {
+        window.scrollTo({top:0,behavior:'instant'});
+      }, {once:true});
+    }
+  </script>
   <title>Ratul Shee — Full-Stack MERN Developer &amp; Software Engineer</title>
   <meta name="description" content="Portfolio of Ratul Shee — Full-Stack MERN Developer building high-performance web applications with React, Node.js, Express, MongoDB, and AI integrations.">
   <meta name="keywords" content="Ratul Shee, MERN Stack Developer, Full Stack Web Developer, React Developer, Node.js, Express, MongoDB, Portfolio, Chandannagar">
@@ -425,10 +436,21 @@
     <!-- HERO SECTION -->
     <section id="hero" class="launch">
       <div class="intro">
-        <div class="ready"><i></i><span class="status-text">Available for work</span></div>
+        <div class="ready"><i></i><span class="status-text">Available for Full-Stack Roles &amp; Freelance</span></div>
         <h1 class="hero-name-gradient">Ratul Shee</h1>
         <h2>Full-stack developer</h2>
-        <p class="hero-tagline">I build web apps with React and Node.js, and connect hardware to the web with ESP32.</p>
+        <p class="hero-tagline">Architecting robust web systems with MongoDB, Express.js, React, and Node.js. Turning complex business logic into lightning-fast, pixel-perfect user experiences.</p>
+        <script>
+          // Restore only public text, never markup, before the first paint.
+          try {
+            const intro = JSON.parse(localStorage.getItem('ratul_intro_v1'));
+            if (intro) {
+              for (const [field,selector] of Object.entries({name:'.hero-name-gradient',statusText:'.status-text',tagline:'.hero-tagline'})) {
+                if (typeof intro[field] === 'string' && intro[field]) document.querySelector(selector).textContent = intro[field];
+              }
+            }
+          } catch {}
+        </script>
         <div class="hero-actions">
           <a href="#projects" class="btn btn-primary magnetic" id="heroViewProjectsBtn">
             <span class="btn-text">View projects</span>

@@ -97,3 +97,7 @@ section[id]{scroll-margin-top:72px}
   .project-card.in .project-img,.bento-card.in .photo-img{transition:transform .55s var(--ease)}
   .project-card:hover .project-img,.bento-card:hover .photo-img{transform:scale(1.045)}
 }
+
+/* Keep the intro stationary on refresh, including while web fonts load. */
+.reloading .intro > *, .reloading #arcade { animation: none; }
+.reloading .launch { overflow-anchor: none; }

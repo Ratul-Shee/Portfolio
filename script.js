@@ -1051,18 +1051,13 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
           preferences.setItem('ratul_site_default',profile.defaultTheme);
           if(!customTheme)setTheme(profile.defaultTheme,false);
         }
-        if (profile.name) {
-          document.querySelectorAll('.hero-name-gradient').forEach(el => el.textContent = profile.name);
-          const resumeName = document.querySelector('.resume-name');
-          if (resumeName) resumeName.textContent = profile.name;
-        }
-        if (profile.statusText) {
-          const statusTextEl = document.querySelector('.status-text');
-          if (statusTextEl) statusTextEl.textContent = profile.statusText;
-        }
-        if (profile.tagline) {
-          const taglineEl = document.querySelector('.hero-tagline');
-          if (taglineEl) taglineEl.innerHTML = escapeHtml(profile.tagline);
+        const {name,statusText,tagline}=profile;
+        preferences.setItem('ratul_intro_v1',JSON.stringify({name,statusText,tagline}));
+        for(const [selector,text] of [['.hero-name-gradient, .resume-name',name],['.status-text',statusText],['.hero-tagline',tagline]]){
+          if(!text)continue;
+          document.querySelectorAll(selector).forEach(el=>{
+            if(el.textContent!==text)el.textContent=text;
+          });
         }
         if (profile.terminalWhoami) {
           defaultTypedMsg = profile.terminalWhoami;
@@ -1242,7 +1237,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
 
   // Re-align a fragment after CMS content changes the heights above it.
   // Respect native scroll restoration and never pull a visitor back after input.
-  const initialHash=location.hash;
+  const initialHash=document.documentElement.classList.contains('reloading') ? '' : location.hash;
   let interacted=false;
   for(const event of ['wheel','touchstart','pointerdown','keydown']){
     window.addEventListener(event,()=>{interacted=true},{once:true,passive:true});
