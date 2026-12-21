@@ -42,18 +42,18 @@ summary{cursor:pointer;list-style:none;color:#bdcfc8}
 .hud{font-size:11px}
 }
 #arcade{background:var(--surface);border-color:var(--neon-green-glow)}
-.hud b,#motorSound[aria-pressed=true]{color:var(--neon-green)}
-#motorSound{font:600 13px var(--font-body);padding:0 10px}
+.hud b{color:var(--neon-green)}
 .theme-popup{max-height:calc(100svh - 90px);overflow:auto}
 @media(max-width:420px){
  .controls{gap:5px;padding:8px}
- #go,#motorSound{padding:0 7px;font-size:12px}
+ #go{padding:0 16px;font-size:14px}
  .controls button{min-width:40px}
 }
 
 /* Motion uses independent transforms so pointer tilt and scroll reveals can coexist. */
 #drivingHelp{font:12px var(--font-mono);color:var(--text-dim);padding:14px 16px 0;text-align:center}
-#road{aspect-ratio:4/3}
+#road{aspect-ratio:4/3;touch-action:pan-y pinch-zoom;user-select:none}
+.hud{pointer-events:none}
 #arcade .controls button:focus-visible, .theme-opt:focus-visible{outline:2px solid var(--neon-green);outline-offset:2px}
 .theme-popup:not(.open){pointer-events:none}
 .theme-opt.active::after{content:'✓';margin-left:auto;color:var(--neon-green)}

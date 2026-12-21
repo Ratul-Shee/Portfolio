@@ -67,8 +67,6 @@
   try{best=Number(localStorage.alpineBest)||0}catch{}
   // Share the portfolio's audio context and mute setting.
   let audio, bus, engine;
-  const sound = $('motorSound');
-  sound.onclick = () => $('soundToggleBtn').click();
   function tone(from,to,duration,level,type='sine',delay=0){
     if(!bus)return;
     const t=audio.currentTime+delay;
@@ -102,8 +100,6 @@
     silence();
     if(bus)bus.disconnect();
     audio=detail.enabled ? detail.context : null;bus=null;
-    sound.textContent=detail.enabled?'Sound on':'Sound off';
-    sound.setAttribute('aria-pressed',String(detail.enabled));
     if(!audio)return;
     bus=audio.createGain();bus.gain.value=.7;
     bus.connect(audio.destination);
@@ -111,7 +107,21 @@
   });
 
   const obstacles=[];
-  function spawn(z){obstacles.push({z,lane:Math.floor(Math.random()*3)-1})}
+  // A row always leaves at least one lane open. Allow extra time before a double.
+  function spawnRow(){
+    const previous=obstacles.at(-1);
+    const difficulty=Math.min(1,distance/1100);
+    const double=distance>=160 && Math.random()<.18+.32*difficulty;
+    const choices=[-1,0,1].filter(n=>n!==previous?.lanes[0]);
+    const first=choices[Math.floor(Math.random()*choices.length)];
+    const lanes=[first];
+    if(double){
+      const remaining=[-1,0,1].filter(n=>n!==first && (previous.lanes.length===1 || n!==previous.lanes[0]));
+      lanes.push(remaining[Math.floor(Math.random()*remaining.length)]);
+    }
+    const gap=42-9*difficulty+Math.random()*6+(double?7:0);
+    obstacles.push({z:previous ? previous.z+gap : 55+Math.random()*7, lanes});
+  }
   // Perspective depth in metres. The rear wheels sit at z = 6.
   function draw(){
     c.drawImage(sky,0,0,800,600);
@@ -135,13 +145,17 @@
         }
       }
     }
-    for(const o of obstacles){
+    // Draw distant rows first so closer barriers remain visible.
+    for(let i=obstacles.length-1;i>=0;i--){
+      const o=obstacles[i];
       if(o.z<4)continue;
-      c.save();c.translate(400+o.lane*1200/o.z,302+1200/o.z);c.scale(6/o.z,6/o.z);
-      rect('#191e28',-75,-65,150,65);
-      rect(document.body.classList.contains('theme-red')?'#ffb200':'#ff643c',-75,-65,150,46);
-      for(let i=-70;i<60;i+=36)poly('#fff3cc',i,-24,i+14,-60,i+30,-60,i+16,-24);
-      c.restore();
+      for(const blocked of o.lanes){
+        c.save();c.translate(400+blocked*1200/o.z,302+1200/o.z);c.scale(6/o.z,6/o.z);
+        rect('#191e28',-75,-65,150,65);
+        rect(document.body.classList.contains('theme-red')?'#ffb200':'#ff643c',-75,-65,150,46);
+        for(let i=-70;i<60;i+=36)poly('#fff3cc',i,-24,i+14,-60,i+30,-60,i+16,-24);
+        c.restore();
+      }
     }
     c.save();c.translate(400+position*200,502);
     c.rotate((lane-position)*.065);
@@ -162,6 +176,7 @@
     record.textContent=state==='ready'?'BEST  '+best+' M':Math.floor(distance)+' M';
   }
   function stop(crash){
+    drag=null;
     cancelAnimationFrame(raf);
     silence();
     if(crash){
@@ -180,20 +195,21 @@
     if(state!=='running')return;
     const dt=Math.min(.06,(now-last)/1000);
     last=now;
-    const step=dt*Math.min(39,16+distance/70);
+    const step=dt*Math.min(43,18+distance/55);
     if(engine)engine.osc.frequency.setTargetAtTime(60+Math.min(60,distance/24)+distance%100*.14,audio.currentTime,.09);
     if(Math.floor(distance/100)<Math.floor((distance+step)/100)){
       [523,659,784,1047].forEach((hz,i)=>tone(hz,hz,.28,.11,'sine',i*.065));
     }
     distance+=step;
     position+=(lane-position)*(1-Math.exp(-14*dt));
-    for(const o of obstacles){
-      o.z-=step;
-      if(o.z<=9 && o.z>=5 && Math.abs(position-o.lane)<.77)stop(true);
+    for(const row of obstacles)row.z-=step;
+    const nearest=obstacles[0];
+    if(nearest.z<=9 && nearest.z>=5 && nearest.lanes.some(n=>Math.abs(position-n)<.77)){
+      stop(true);
     }
     if(obstacles[0].z<4){
       if(state==='running')tone(740,990,.16,.08);
-      obstacles.shift();spawn(obstacles.at(-1).z+44);
+      obstacles.shift();spawnRow();
     }
     draw();
     if(state==='running')raf=requestAnimationFrame(frame);
@@ -206,7 +222,7 @@
     }
     if(state!=='paused'){
       obstacles.length=0;distance=lane=position=0;
-      [62,106,150].forEach(spawn);
+      for(let i=0;i<3;i++)spawnRow();
     }
     window.dispatchEvent(new Event('arcade-start'));
     state='running';go.textContent='Ⅱ  Pause';$('result').textContent='';
@@ -220,6 +236,39 @@
     lane+=dir;
     tone(340,dir>0?620:180,.105,.085,'triangle');
   }
+  // Lock horizontal intent after a short slide. Vertical gestures scroll the page.
+  let drag=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(state!=='running'||!e.isPrimary||e.button!==0)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,locked:false,direction:0,
+      stride:Math.max(36,Math.min(74,canvas.clientWidth*.15))};
+    canvas.setPointerCapture(e.pointerId);
+  });
+  function slide(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x;
+    if(!drag.locked){
+      if(Math.abs(dx)<14)return;
+      if(Math.abs(dx)<=Math.abs(e.clientY-drag.y)){drag=null;return}
+      drag.locked=true;
+    }
+    // A short swipe moves once. A longer slide can cross both lanes.
+    const direction=Math.sign(dx);
+    const threshold=drag.direction===direction ? drag.stride : drag.stride*.45;
+    if(Math.abs(dx)<threshold)return;
+    const steps=Math.min(2,1+Math.floor((Math.abs(dx)-threshold)/drag.stride));
+    for(let i=0;i<steps;i++)steer(direction);
+    drag.direction=direction;
+    drag.x+=direction*(threshold+(steps-1)*drag.stride);
+    if(lane===direction)drag.x=e.clientX;
+  }
+  function release(e){
+    if(drag?.id===e.pointerId)drag=null;
+  }
+  canvas.addEventListener('pointermove',slide);
+  canvas.addEventListener('pointerup',e=>{slide(e);release(e)});
+  canvas.addEventListener('pointercancel',release);
+  canvas.addEventListener('lostpointercapture',release);
   document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>steer(+b.dataset.dir));
   window.addEventListener('keydown',e=>{
     if(state!=='running'||e.target.matches('input,textarea,select')||e.ctrlKey||e.metaKey)return;
