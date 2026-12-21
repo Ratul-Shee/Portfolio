@@ -74,12 +74,53 @@ section[id]{scroll-margin-top:72px}
   @keyframes drift{to{translate:4% 6%}}
   .launch{isolation:isolate;overflow:clip}
   .launch::before{content:'';position:absolute;inset:-15%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 23% 34%,color-mix(in srgb,var(--neon-green) 7%,transparent),transparent 39%);animation:drift 8s ease-in-out infinite alternate}
-  .intro>*,.section-head.in :is(h2,.section-lead),.timeline-entry.in .timeline-card,.footer.in .footer-inner{animation:liftIn .68s var(--ease) backwards}
-  .intro h1,.section-head.in h2{animation-delay:.08s}
-  .intro h2,.section-head.in .section-lead{animation-delay:.16s}
-  .intro>p{animation-delay:.22s}
-  .intro .hero-actions{animation-delay:.28s}
-  .intro details{animation-delay:.34s}
+  .section-head.in :is(h2,.section-lead),.timeline-entry.in .timeline-card,.footer.in .footer-inner{animation:liftIn .68s var(--ease) backwards}
+  .section-head.in h2{animation-delay:.08s}
+  .section-head.in .section-lead{animation-delay:.16s}
+  @keyframes navEnter{from{opacity:0;translate:0 -12px}}
+  @keyframes nameReveal{
+    from{clip-path:inset(0 100% 0 0);translate:0 8px}
+    to{clip-path:inset(0 -3% 0 0);translate:0 0}
+  }
+  @keyframes horizonGlow{
+    0%{opacity:0;scale:.75}
+    60%{opacity:.9}
+    100%{opacity:0;scale:1.16}
+  }
+  .nav .logo,.nav-actions,.nav-links:not(.open) .nav-link{
+    animation:navEnter .5s var(--ease) var(--intro-delay,0s) backwards;
+  }
+  .nav-link:nth-of-type(1){--intro-delay:.05s}
+  .nav-link:nth-of-type(2){--intro-delay:.09s}
+  .nav-link:nth-of-type(3){--intro-delay:.13s}
+  .nav-link:nth-of-type(4){--intro-delay:.17s}
+  .nav-link:nth-of-type(5){--intro-delay:.21s}
+  .nav-link:nth-of-type(6){--intro-delay:.25s}
+  .nav-actions{--intro-delay:.29s}
+  .launch::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background:radial-gradient(ellipse at 68% 50%,var(--neon-green-glow),transparent 55%);
+    opacity:0;animation:horizonGlow 1.35s ease-out;
+  }
+  .intro .ready,.intro h2,.intro .hero-tagline,.hero-actions>.btn,.intro details,
+  #arcade .hud>*,#drivingHelp,.controls button{
+    animation:liftIn .55s var(--ease) var(--intro-delay,.06s) backwards;
+  }
+  .launch h1{animation:nameReveal .7s var(--ease) .12s backwards}
+  .intro h2{--intro-delay:.22s}
+  .intro .hero-tagline{--intro-delay:.3s}
+  .hero-actions>.btn:first-child{--intro-delay:.38s}
+  .hero-actions>.btn:last-child{--intro-delay:.45s}
+  .intro details{--intro-delay:.52s}
+  #arcade .hud b{--intro-delay:.36s}
+  #record{--intro-delay:.42s}
+  #drivingHelp{--intro-delay:.48s}
+  #go{--intro-delay:.53s}
+  [data-dir="-1"]{--intro-delay:.58s}
+  [data-dir="1"]{--intro-delay:.63s}
+  .nav:focus-within :is(.logo,.nav-link,.nav-actions),
+  .intro:focus-within :is(h1,h2,.ready,.hero-tagline,.btn,details),
+  #arcade:focus-within,#arcade:focus-within *{animation:none}
   .ready i{animation:beacon 2.3s ease-out infinite}
   #arcade{animation:trackIn .9s var(--ease) .1s backwards}
   .section-head.in .eyebrow::before{content:'';display:inline-block;width:24px;height:2px;background:var(--neon-green);transform-origin:left;animation:trace .65s var(--ease) .1s backwards}
@@ -98,6 +139,8 @@ section[id]{scroll-margin-top:72px}
   .project-card:hover .project-img,.bento-card:hover .photo-img{transform:scale(1.045)}
 }
 
-/* Keep the intro stationary on refresh, including while web fonts load. */
-.reloading .intro > *, .reloading #arcade { animation: none; }
+/* Reload keeps text and controls steady while the ambient light moves. */
+.reloading :is(.nav .logo,.nav-actions,.nav-links .nav-link,.intro>*,.hero-actions>.btn,
+  #arcade,#arcade .hud>*,#drivingHelp,.controls button){animation:none}
+.reloading .launch h1{animation:none}
 .reloading .launch { overflow-anchor: none; }

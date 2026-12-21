@@ -123,6 +123,8 @@
     obstacles.push({z:previous ? previous.z+gap : 55+Math.random()*7, lanes});
   }
   // Perspective depth in metres. The rear wheels sit at z = 6.
+  // The opening camera move has its own clock and never adds to the score.
+  let approach=0;
   function draw(){
     c.drawImage(sky,0,0,800,600);
     poly(gradient(310,600,paint[10],paint[13],paint[14]),388,310,412,310,864,600,-64,600);
@@ -134,7 +136,7 @@
       }
       stripe(160,3,1790,52,paint[17]);
       for(let i=26;i>=0;i--){
-        const z=i*6-distance%6;
+        const z=i*6-((distance+18-18*approach)%6);
         if(z<1)continue;
         stripe(z,z+3,592,30,paint[17]);
         stripe(z,z+3,1842,100,paint[16]);
@@ -157,7 +159,10 @@
         c.restore();
       }
     }
-    c.save();c.translate(400+position*200,502);
+    c.save();
+    const carScale=1+approach*.95;
+    c.translate(400+position*200,302+200*carScale);
+    c.scale(carScale,carScale);
     c.rotate((lane-position)*.065);
     c.fillStyle='#0009';c.beginPath();c.ellipse(0,5,116,13,0,0,7);c.fill();
     for(const x of [-88,61])rect('#020d12',x,-36,27,42);
@@ -216,6 +221,7 @@
   }
   go.onclick=()=>{
     if(state==='running')return stop(false);
+    approach=0;
     const bounds=$('arcade').getBoundingClientRect();
     if(bounds.top<0||bounds.bottom>innerHeight){
       $('arcade').scrollIntoView({block:'center',behavior:'instant'});
@@ -288,5 +294,18 @@
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   window.addEventListener('portfolio-overlay',pause);
-  draw();
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const opening=performance.getEntriesByType('navigation')[0]?.type;
+  if(!reducedMotion.matches && (!opening||opening==='navigate') && (!location.hash||location.hash==='#hero')){
+    const start=performance.now();
+    function arrive(now){
+      if(state!=='ready')return;
+      const progress=Math.max(0,Math.min(1,(now-start)/1250));
+      approach=(document.hidden||reducedMotion.matches||canvas.getBoundingClientRect().bottom<0)
+        ? 0 : (1-progress)**2;
+      draw();
+      if(approach>0)requestAnimationFrame(arrive);
+    }
+    arrive(start);
+  }else draw();
 })();
