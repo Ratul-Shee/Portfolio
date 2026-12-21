@@ -31,11 +31,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="drive.css">
 </head>
 <body class="theme-emerald">
 
   <!-- Ambient WebGL / Canvas Gravity Constellation -->
-  <canvas id="net-canvas" aria-hidden="true"></canvas>
+  
 
   <!-- Celebratory Confetti Canvas -->
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
@@ -415,20 +416,22 @@
   <main>
 
     <!-- HERO SECTION -->
-    <section class="hero" id="hero">
-      <div class="hero-grid-overlay" aria-hidden="true"></div>
-
-      <div class="hero-inner">
-
-        <!-- Live Status Pill -->
-        <div class="status-radar-pill" data-reveal>
-          <span class="radar-dot"><span class="radar-ping"></span></span>
-          <span class="status-text">Available for Full-Stack Roles &amp; Freelance</span>
-          <span class="location-badge">📍 India (IST)</span>
-        </div>
-
-        <!-- Interactive Terminal Window -->
-        <div class="hero-terminal" data-reveal id="heroTerminal">
+    <section id="hero" class="launch">
+      <div class="intro">
+        <div class="ready"><i></i><span class="status-text">Available for work</span></div>
+        <h1 class="hero-name-gradient">Ratul Shee</h1>
+        <h2>Full-stack developer</h2>
+        <p class="hero-tagline">I build web apps with React and Node.js, and connect hardware to the web with ESP32.</p>
+        <div class="hero-actions" data-reveal>
+          <a href="#projects" class="btn btn-primary magnetic" id="heroViewProjectsBtn">
+            <span class="btn-text">View projects</span>
+            <svg viewBox="0 0 24 24" class="btn-icon"><path d="M5 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </a>
+          <button class="btn btn-ghost magnetic" id="heroResumeBtn">
+            <span class="btn-text">Résumé ↗</span>
+          </button>
+          </div>
+        <details><summary>›_ &nbsp; Open terminal</summary><div class="hero-terminal" data-reveal id="heroTerminal">
           <div class="term-topbar">
             <div class="term-dots">
               <span class="term-dot red"></span><span class="term-dot yellow"></span><span class="term-dot green"></span>
@@ -449,71 +452,19 @@
           </div>
         </div>
 
-        <!-- Grand Title -->
-        <h1 class="hero-title" data-reveal>
-          <span class="hero-eyebrow">Hello World, I'm</span>
-          <span class="hero-name-gradient">Ratul Shee</span>
-        </h1>
-
-        <!-- Role Badge Matrix -->
-        <div class="hero-roles-wrap" data-reveal>
-          <span class="hero-role-badge mern-badge">
-            <svg viewBox="0 0 24 24" class="badge-icon"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            MERN Stack Developer
-          </span>
-          <span class="hero-role-badge fullstack-badge">
-            <svg viewBox="0 0 24 24" class="badge-icon"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            Full-Stack Architect
-          </span>
-          <span class="hero-role-badge ai-badge">
-            <svg viewBox="0 0 24 24" class="badge-icon"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="currentColor"/></svg>
-            AI Integrations
-          </span>
+        </details>
+      </div>
+      <div id="arcade">
+        <div class="track"><canvas id="road" aria-label="Alpine Run driving game"></canvas>
+          <div class="hud"><b>/// &nbsp; ALPINE RUN</b><output id="record"></output></div>
+          <div id="result" role="status"></div>
         </div>
-
-        <!-- Description Tagline -->
-        <p class="hero-tagline" data-reveal>
-          Architecting robust web systems with <strong>MongoDB</strong>, <strong>Express.js</strong>, <strong>React</strong>, and <strong>Node.js</strong>.
-          Turning complex business logic into lightning-fast, pixel-perfect user experiences.
-        </p>
-
-        <!-- CTA Action Buttons -->
-        <div class="hero-actions" data-reveal>
-          <a href="#projects" class="btn btn-primary magnetic" id="heroViewProjectsBtn">
-            <span class="btn-text">Explore Projects</span>
-            <svg viewBox="0 0 24 24" class="btn-icon"><path d="M5 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </a>
-          <button class="btn btn-ghost magnetic" id="heroResumeBtn">
-            <span class="btn-text">View Resume / CV 📄</span>
-          </button>
-          <button class="btn btn-glass magnetic copy-email-btn" data-email="ratulshee6@gmail.com">
-            <svg viewBox="0 0 24 24" class="btn-icon"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span class="btn-text">Copy Email</span>
-          </button>
+        <div class="controls"><button id="go">▶︎ &nbsp; Play game</button>
+          <span id="hint">Dodge the barriers</span>
+          <button data-dir="-1" aria-label="Steer left">←</button><button data-dir="1" aria-label="Steer right">→</button>
         </div>
-
-        <!-- Floating Social Hub -->
-        <div class="hero-socials" data-reveal>
-          <a href="https://github.com/Ratul-Shee/" target="_blank" rel="noopener" aria-label="GitHub Profile" class="social-orb magnetic" title="GitHub">
-            <svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 00-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.3 3.6 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.6.1-3.3 0 0 1-.3 3.4 1.2a11.5 11.5 0 016 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 3 .1 3.3.8.8 1.3 1.9 1.3 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0012 .3z"/></svg>
-          </a>
-          <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" rel="noopener" aria-label="LinkedIn Profile" class="social-orb magnetic" title="LinkedIn">
-            <svg viewBox="0 0 24 24"><path d="M20.4 20.4h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6h.1c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.2zM5.3 7.4a2 2 0 110-4 2 2 0 010 4zM7 20.4H3.6V9H7v11.4z"/></svg>
-          </a>
-          <a href="https://www.facebook.com/ratul.shee.6/" target="_blank" rel="noopener" aria-label="Facebook Profile" class="social-orb magnetic" title="Facebook">
-            <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" fill="currentColor"/></svg>
-          </a>
-          <a href="https://x.com/RATUL_SHEE_666" target="_blank" rel="noopener" aria-label="Twitter / X Profile" class="social-orb magnetic" title="Twitter / X">
-            <svg viewBox="0 0 24 24"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.2L4.6 22H1.5l8.1-9.3L1 2h7.2l5 6.6L18.9 2zm-1.2 18h1.7L7.4 4H5.6l12.1 16z"/></svg>
-          </a>
-          <a href="mailto:ratulshee6@gmail.com" aria-label="Email Ratul" class="social-orb magnetic" title="Email">
-            <svg viewBox="0 0 24 24"><path d="M2 5h20a1 1 0 011 1v12a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm1.5 2.4V17h17V7.4l-8.5 5.9-8.5-5.9zM4 6l8 5.6L20 6H4z"/></svg>
-          </a>
-        </div>
-
       </div>
     </section>
-
     <!-- ABOUT SECTION (BENTO GRID) -->
     <section class="section" id="about">
       <div class="section-inner">
@@ -709,7 +660,7 @@
               <span id="archStatusMsg">Pipeline Status: Ready for transaction simulation</span>
             </div>
             <button class="btn btn-primary btn-sm magnetic" id="simulateReqBtn">
-              <span>▶ Send Request Packet</span>
+              <span>▶︎ Send Request Packet</span>
             </button>
           </div>
 
@@ -1308,5 +1259,5 @@
   </footer>
 
   <script src="script.js"></script>
-</body>
+<script src="drive.js"></script></body>
 </html>
