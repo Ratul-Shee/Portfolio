@@ -30,7 +30,7 @@
     red:'21091c 881930 ff5365 ffab71 fff2bc a33950 661f38 852737 300d20 58172c 8e2339 400e22 210818 502431 220e1c b20d31 ff3952 ffb6ab'
   };
   function pine(x,y,h){
-    rect('#092023',x-h*.025,y-h*.4,h*.05,h*.4);
+    rect(paint[8],x-h*.025,y-h*.4,h*.05,h*.4);
     for(let i=0;i<3;i++){
       const top=y-h+i*h*.21,w=h*(.13+i*.04);
       poly(paint[8],x,top,x-w,top+h*.48,x+w,top+h*.48);
@@ -41,12 +41,12 @@
   function renderSky(){
     const theme=Object.keys(palettes).find(key=>document.body.classList.contains('theme-'+key));
     paint=(palettes[theme]||palettes.emerald).split(' ').map(hex=>'#'+hex);
-    c=sky.getContext('2d');c.scale(1.5,1.5);
+    c=sky.getContext('2d');c.setTransform(1.5,0,0,1.5,0,0);
     rect(gradient(0,324,paint[0],paint[1],paint[2],paint[3]),0,0,800,330);
     let seed=31;
     function random(){seed=seed*16807%2147483647;return seed/2147483647}
     for(let i=0;i<130;i++)rect('#ffffff99',random()*800,random()*180,2,2);
-    c.shadowColor='#fff695';c.shadowBlur=70;
+    c.shadowColor=paint[4];c.shadowBlur=70;
     c.fillStyle=paint[4];c.beginPath();c.arc(457,214,82,0,7);c.fill();c.shadowBlur=0;
     for(let i=0;i<6;i++)rect(paint[2],370,218+i*11,175,i+1);
     for(const [x,y,w] of [[420,235,240],[270,190,225],[565,164,227],[164,128,201],[712,105,204],[5,174,201]]){
@@ -115,7 +115,7 @@
   // Perspective depth in metres. The rear wheels sit at z = 6.
   function draw(){
     c.drawImage(sky,0,0,800,600);
-    poly(gradient(310,600,'#648481',paint[13],paint[14]),388,310,412,310,864,600,-64,600);
+    poly(gradient(310,600,paint[10],paint[13],paint[14]),388,310,412,310,864,600,-64,600);
     for(const sign of [-1,1]){
       const at=(z,n)=>400+sign*n/z;
       function stripe(z,end,n,width,color){
@@ -126,11 +126,11 @@
       for(let i=26;i>=0;i--){
         const z=i*6-distance%6;
         if(z<1)continue;
-        stripe(z,z+3,592,30,'#d7fff2');
+        stripe(z,z+3,592,30,paint[17]);
         stripe(z,z+3,1842,100,paint[16]);
         if(z<105){
           pine(at(z,2750),302+1200/z,1430/z);
-          rect('#dcffe5',at(z,2050)-28/z,302+790/z,56/z,410/z);
+          rect(paint[17],at(z,2050)-28/z,302+790/z,56/z,410/z);
           rect(paint[16],at(z,2050)-28/z,302+840/z,56/z,95/z);
         }
       }
@@ -148,8 +148,8 @@
     c.fillStyle='#0009';c.beginPath();c.ellipse(0,5,116,13,0,0,7);c.fill();
     for(const x of [-88,61])rect('#020d12',x,-36,27,42);
     poly(gradient(-98,0,paint[17],paint[16],paint[15]),-94,-52,-58,-93,-43,-98,43,-98,58,-93,94,-52,88,-9,56,-2,-56,-2,-88,-9);
-    poly('#06252d',-65,-60,-46,-90,46,-90,65,-60);
-    poly('#20515a',-55,-65,-43,-86,40,-86);
+    poly(paint[8],-65,-60,-46,-90,46,-90,65,-60);
+    poly(paint[7],-55,-65,-43,-86,40,-86);
     rect('#05181e',-96,-63,192,7);
     rect(paint[17],-96,-65,192,2);
     poly('#071a21',-92,-48,92,-48,79,-23,-79,-23);
@@ -200,6 +200,10 @@
   }
   go.onclick=()=>{
     if(state==='running')return stop(false);
+    const bounds=$('arcade').getBoundingClientRect();
+    if(bounds.top<0||bounds.bottom>innerHeight){
+      $('arcade').scrollIntoView({block:'center',behavior:'instant'});
+    }
     if(state!=='paused'){
       obstacles.length=0;distance=lane=position=0;
       [62,106,150].forEach(spawn);
@@ -226,6 +230,14 @@
   function pause(){if(state==='running')stop(false)}
   window.addEventListener('blur',pause);
   new IntersectionObserver(([entry])=>{if(entry.intersectionRatio<.45)pause()},{threshold:.45}).observe(canvas);
-  new MutationObserver(()=>{renderSky();draw()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('portfolio-theme',()=>{
+    renderSky();
+    draw();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      canvas.animate([{opacity:.65},{opacity:1}],{duration:260});
+    }
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  window.addEventListener('portfolio-overlay',pause);
   draw();
 })();

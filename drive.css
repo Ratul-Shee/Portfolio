@@ -41,17 +41,6 @@ summary{cursor:pointer;list-style:none;color:#bdcfc8}
 .controls{padding:10px}
 .hud{font-size:11px}
 }
-body.theme-red{
- --neon-green:#ff5365;--neon-green-glow:#ff334577;--neon-blue:#ff947c;
- --neon-blue-glow:#ff765555;--neon-purple:#ff5789;--neon-amber:#ffac55
-}
-.swatch-red{background:#ff5365}
-body[class*="theme-"]{
- --bg:color-mix(in srgb,var(--neon-green) 4%,#05080c);
- --bg-alt:color-mix(in srgb,var(--neon-green) 6%,#080c11);
- --surface:color-mix(in srgb,var(--neon-green) 8%,#11131b);
- --surface-hi:color-mix(in srgb,var(--neon-green) 13%,#12161e)
-}
 #arcade{background:var(--surface);border-color:var(--neon-green-glow)}
 .hud b,#motorSound[aria-pressed=true]{color:var(--neon-green)}
 #motorSound{font:600 13px var(--font-body);padding:0 10px}
@@ -60,4 +49,51 @@ body[class*="theme-"]{
  .controls{gap:5px;padding:8px}
  #go,#motorSound{padding:0 7px;font-size:12px}
  .controls button{min-width:40px}
+}
+
+/* Motion uses independent transforms so pointer tilt and scroll reveals can coexist. */
+#drivingHelp{font:12px var(--font-mono);color:var(--text-dim);padding:14px 16px 0;text-align:center}
+#road{aspect-ratio:4/3}
+#arcade .controls button:focus-visible, .theme-opt:focus-visible{outline:2px solid var(--neon-green);outline-offset:2px}
+.theme-popup:not(.open){pointer-events:none}
+.theme-opt.active::after{content:'✓';margin-left:auto;color:var(--neon-green)}
+section[id]{scroll-margin-top:72px}
+.nav-link[aria-current]{color:var(--neon-green)}
+.nav-link[aria-current]::after{width:100%}
+.launch h1{overflow-wrap:anywhere}
+@media(max-width:480px){
+  #drivingHelp{font-size:11px;padding:10px 4px 2px}
+  .launch h1{font-size:15vw}
+  .intro,.form-group,.contact-card-body,.project-card,.timeline-card,.bento-card{min-width:0;overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes liftIn{from{opacity:0;translate:0 20px}}
+  @keyframes trackIn{from{opacity:0;transform:perspective(1000px) rotateY(-9deg) scale(.95)}}
+  @keyframes beacon{0%{box-shadow:0 0 0 0 var(--neon-green-glow)}100%{box-shadow:0 0 0 11px transparent}}
+  @keyframes trace{from{scale:0 1}}
+  @keyframes drift{to{translate:4% 6%}}
+  .launch{isolation:isolate;overflow:clip}
+  .launch::before{content:'';position:absolute;inset:-15%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 23% 34%,color-mix(in srgb,var(--neon-green) 7%,transparent),transparent 39%);animation:drift 8s ease-in-out infinite alternate}
+  .intro>*,.section-head.in :is(h2,.section-lead),.timeline-entry.in .timeline-card,.footer.in .footer-inner{animation:liftIn .68s var(--ease) backwards}
+  .intro h1,.section-head.in h2{animation-delay:.08s}
+  .intro h2,.section-head.in .section-lead{animation-delay:.16s}
+  .intro>p{animation-delay:.22s}
+  .intro .hero-actions{animation-delay:.28s}
+  .intro details{animation-delay:.34s}
+  .ready i{animation:beacon 2.3s ease-out infinite}
+  #arcade{animation:trackIn .9s var(--ease) .1s backwards}
+  .section-head.in .eyebrow::before{content:'';display:inline-block;width:24px;height:2px;background:var(--neon-green);transform-origin:left;animation:trace .65s var(--ease) .1s backwards}
+  #result:not(:empty),.form-status-alert:is(.error,.success),details[open] .hero-terminal{animation:liftIn .32s var(--ease)}
+  .controls button,.section,.bento-card,.timeline-card,.contact-form-panel{transition:background-color .35s,border-color .35s,box-shadow .35s,transform .32s var(--ease),opacity .6s}
+  .controls button:hover{border-color:var(--neon-green);box-shadow:0 0 12px var(--neon-green-glow)}
+  .launch:not(.on-screen)::before,.launch:not(.on-screen) .ready i{animation-play-state:paused}
+}
+.toast-container .toast{pointer-events:none;max-width:calc(100vw - 40px);background:var(--surface)}
+@media(max-width:768px){.toast-container{top:74px;bottom:auto;right:16px}}
+@media(prefers-reduced-motion:reduce){.toast{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .launch.on-screen #road{transition:filter .4s}
+  .track:hover #road{filter:brightness(1.06)}
+  .project-card.in .project-img,.bento-card.in .photo-img{transition:transform .55s var(--ease)}
+  .project-card:hover .project-img,.bento-card:hover .photo-img{transform:scale(1.045)}
 }

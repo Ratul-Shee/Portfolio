@@ -12,7 +12,11 @@ function initPortfolioApp() {
      1. Web Audio API Sci-Fi Synthesizer (Zero Dependencies)
      ========================================================= */
   let audioCtx = null;
-  let sfxEnabled = localStorage.getItem('ratul_sfx_enabled') === 'true';
+  const preferences = {
+    getItem(key){try{return localStorage.getItem(key)}catch{return null}},
+    setItem(key,value){try{localStorage.setItem(key,value)}catch{}}
+  };
+  let sfxEnabled = preferences.getItem('ratul_sfx_enabled') === 'true';
 
   function initAudio() {
     if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
@@ -128,7 +132,7 @@ function initPortfolioApp() {
       soundToggleBtn.classList.remove('sound-on');
       soundLabel.textContent = 'SFX: OFF';
     }
-    localStorage.setItem('ratul_sfx_enabled', sfxEnabled);
+    preferences.setItem('ratul_sfx_enabled', sfxEnabled);
     window.dispatchEvent(new CustomEvent('arcade-audio',{detail:{enabled:sfxEnabled,context:audioCtx}}));
   }
   window.addEventListener('arcade-start',()=>{
@@ -237,13 +241,14 @@ function initPortfolioApp() {
   const themePopup = document.getElementById('themePopup');
   const themeCloseBtn = document.getElementById('themeCloseBtn');
   const themeOpts = document.querySelectorAll('.theme-opt');
-  const themeDotPreview = document.getElementById('themeDotPreview');
+
   const navToggle = document.getElementById('navToggle');
   const navLinks = document.getElementById('navLinks');
 
   if (navToggle && navLinks) {
     navToggle.addEventListener('click', (e) => {
       e.stopPropagation();
+      showThemes(false);
       const isOpen = navLinks.classList.toggle('open');
       navToggle.setAttribute('aria-expanded', isOpen);
       navToggle.classList.toggle('active', isOpen);
@@ -267,48 +272,58 @@ function initPortfolioApp() {
     });
   }
 
-  let currentTheme = localStorage.getItem('ratul_portfolio_theme') || 'emerald';
+  const themes = Array.from(themeOpts, option => option.dataset.theme);
+  let currentTheme = preferences.getItem('ratul_portfolio_theme') || 'emerald';
 
   function setTheme(theme) {
-    currentTheme = theme;
-    document.body.className = `theme-${theme}`;
-    localStorage.setItem('ratul_portfolio_theme', theme);
-
-    themeOpts.forEach(opt => {
-      if (opt.getAttribute('data-theme') === theme) opt.classList.add('active');
-      else opt.classList.remove('active');
+    if(!themes.includes(theme)) theme='emerald';
+    const changed=!document.body.classList.contains('theme-'+theme);
+    currentTheme=theme;
+    document.body.classList.remove(...themes.map(name=>'theme-'+name));
+    document.body.classList.add('theme-'+theme);
+    preferences.setItem('ratul_portfolio_theme',theme);
+    themeOpts.forEach(opt=>{
+      const selected=opt.dataset.theme===theme;
+      opt.classList.toggle('active',selected);
+      opt.setAttribute('aria-pressed',String(selected));
     });
+    if(changed)window.dispatchEvent(new Event('portfolio-theme'));
+  }
 
-    const swatchColors = {
-      emerald: '#39ff9c',
-      violet: '#c084fc',
-      cyan: '#00f0ff',
-      amber: '#f59e0b', red: '#ff5365'
-    };
-    if (themeDotPreview) {
-      themeDotPreview.style.background = swatchColors[theme] || '#39ff9c';
-      themeDotPreview.style.boxShadow = `0 0 8px ${swatchColors[theme] || '#39ff9c'}`;
+  function showThemes(open){
+    themePopup.classList.toggle('open',open);
+    themePopup.setAttribute('aria-hidden',String(!open));
+    themePopup.inert=!open;
+    themeTriggerBtn.setAttribute('aria-expanded',String(open));
+    if(open){
+      navLinks.classList.remove('open');
+      navToggle.classList.remove('active');
+      navToggle.setAttribute('aria-expanded','false');
+      themePopup.querySelector('.active')?.focus({preventScroll:true});
+    }else if(themePopup.contains(document.activeElement)){
+      themeTriggerBtn.focus({preventScroll:true});
     }
   }
+  showThemes(false);
   setTheme(currentTheme);
 
   if (themeTriggerBtn && themePopup) {
     themeTriggerBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      themePopup.classList.toggle('open');
+      showThemes(!themePopup.classList.contains('open'));
       playSynthSound('click');
     });
   }
 
   if (themeCloseBtn && themePopup) {
     themeCloseBtn.addEventListener('click', () => {
-      themePopup.classList.remove('open');
+      showThemes(false);
     });
   }
 
   document.addEventListener('click', (e) => {
-    if (themePopup && !themePopup.contains(e.target) && e.target !== themeTriggerBtn) {
-      themePopup.classList.remove('open');
+    if (themePopup && !themePopup.contains(e.target) && !e.target.closest('#themeTriggerBtn,[data-action="toggle-theme-popup"]')) {
+      showThemes(false);
     }
   });
 
@@ -316,7 +331,7 @@ function initPortfolioApp() {
     opt.addEventListener('click', () => {
       const theme = opt.getAttribute('data-theme');
       setTheme(theme);
-      if (themePopup) themePopup.classList.remove('open');
+      if (themePopup) showThemes(false);
       showToast(`🎨 Theme Accent: ${opt.querySelector('.theme-opt-label')?.textContent || theme}`);
       playSynthSound('open');
     });
@@ -330,6 +345,7 @@ function initPortfolioApp() {
   const heroResumeBtn = document.getElementById('heroResumeBtn');
 
   function openResumeModal() {
+    window.dispatchEvent(new Event('portfolio-overlay'));
     if (!resumeModal) return;
     resumeModal.classList.add('open');
     playSynthSound('open');
@@ -359,7 +375,7 @@ function initPortfolioApp() {
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.innerHTML = `<span>${message}</span>`;
-    toastContainer.appendChild(toast);
+    toastContainer.replaceChildren(toast);
 
     setTimeout(() => {
       toast.classList.add('toast-out');
@@ -432,7 +448,7 @@ function initPortfolioApp() {
 • <span class="text-green">about</span>       - Print bio & background overview
 • <span class="text-green">contact</span>     - View contact coordinates
 • <span class="text-green">resume</span>      - Open interactive CV modal 📄
-• <span class="text-green">theme [color]</span>- Switch theme (emerald, violet, cyan, amber)
+• <span class="text-green">theme [color]</span>- Switch theme (${themes.join(', ')})
 • <span class="text-green">time</span>        - Get live Chandannagar IST time
 • <span class="text-green">hire</span>        - Generate collaboration handshake 🤝
 • <span class="text-green">admin</span>       - Link to CMS Admin Portal ⚡
@@ -455,12 +471,12 @@ Tools:    Git, Postman, AI Prompt Eng, Vite`,
     },
 
     theme: (arg) => {
-      const valid = ['emerald', 'violet', 'cyan', 'amber'];
+      const valid = themes;
       if (valid.includes(arg)) {
         setTheme(arg);
         return `<span class="text-green">🎨 Theme updated to:</span> ${arg.toUpperCase()}`;
       }
-      return `Usage: <span class="text-green">theme &lt;emerald | violet | cyan | amber&gt;</span> (Current: ${currentTheme})`;
+      return `Usage: <span class="text-green">theme &lt;${themes.join(' | ')}&gt;</span> (Current: ${currentTheme})`;
     },
 
     contact: () => `Email:    <a href="mailto:ratulshee6@gmail.com" class="text-green">ratulshee6@gmail.com</a>
@@ -543,6 +559,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
   const cmdResults = document.getElementById('cmdResults');
 
   function openCmdPalette() {
+    window.dispatchEvent(new Event('portfolio-overlay'));
     if (!cmdBackdrop) return;
     cmdBackdrop.classList.add('open');
     playSynthSound('open');
@@ -580,7 +597,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
       closeCmdPalette();
       closeProjectModal();
       closeResumeModal();
-      if (themePopup) themePopup.classList.remove('open');
+      if (themePopup) showThemes(false);
     }
   });
 
@@ -616,7 +633,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
     } else if (action === 'open-resume') {
       openResumeModal();
     } else if (action === 'toggle-theme-popup') {
-      if (themePopup) themePopup.classList.toggle('open');
+      if (themePopup) showThemes(!themePopup.classList.contains('open'));
     } else if (action === 'fire-confetti') {
       fireConfetti(150);
       showToast('🎉 Celebratory Confetti Fired!');
@@ -696,7 +713,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
     if (e.key === 'Escape') {
       if (projectModal && projectModal.classList.contains('open')) closeProjectModal();
       if (resumeModal && resumeModal.classList.contains('open')) closeResumeModal();
-      if (themePopup && themePopup.classList.contains('open')) themePopup.classList.remove('open');
+      if (themePopup && themePopup.classList.contains('open')) showThemes(false);
       if (cmdBackdrop && cmdBackdrop.classList.contains('open')) closeCmdPalette();
     }
   });
@@ -873,6 +890,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
     const counterEls = document.querySelectorAll('.counter-num');
     counterEls.forEach(el => {
       const target = parseInt(el.getAttribute('data-target'), 10) || 0;
+      if(prefersReduced){el.textContent=target;return}
       let count = 0;
       const step = Math.max(1, Math.floor(target / 30));
       const interval = setInterval(() => {
@@ -903,7 +921,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
     if (scrollBar) scrollBar.style.width = pct + '%';
     if (nav) {
       nav.classList.toggle('scrolled', scrollTop > 40);
-      if (scrollTop > lastScroll && scrollTop > 250) {
+      if (!navLinks.classList.contains('open') && !themePopup.classList.contains('open') && scrollTop > lastScroll && scrollTop > 250) {
         nav.classList.add('hide');
       } else {
         nav.classList.remove('hide');
@@ -920,10 +938,11 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
   /* =========================================================
      18. IntersectionObserver Scroll Reveal
      ========================================================= */
+  let revealObserver;
   function initScrollReveal() {
-    const revealEls = document.querySelectorAll('[data-reveal]');
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver((entries) => {
+    const revealEls = document.querySelectorAll('[data-reveal]:not(.in)');
+    if (!prefersReduced && 'IntersectionObserver' in window) {
+      const io = revealObserver ||= new IntersectionObserver((entries) => {
         entries.forEach((entry, i) => {
           if (entry.isIntersecting) {
             setTimeout(() => {
@@ -931,11 +950,11 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
               if (entry.target.querySelector('.counter-num')) {
                 runCounters();
               }
-            }, i * 40);
+            }, Math.min(i,4) * 55);
             io.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      }, { threshold: 0.01, rootMargin: '0px 0px -40px 0px' });
 
       revealEls.forEach(el => io.observe(el));
     } else {
@@ -944,6 +963,20 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
     }
   }
   initScrollReveal();
+  const sections = [...document.querySelectorAll("main > section[id]")];
+  const links = [...document.querySelectorAll(".nav-link")];
+  function markSection(){
+    const active = sections.filter(el=>el.getBoundingClientRect().top <= innerHeight*.4).pop();
+    for(const link of links){
+      if(link.hash==="#"+active?.id) link.setAttribute("aria-current","location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  if("IntersectionObserver" in window){
+    const spy = new IntersectionObserver(markSection,{rootMargin:"-35% 0px -55% 0px"});
+    sections.forEach(el=>spy.observe(el));
+    new IntersectionObserver(([entry])=>entry.target.classList.toggle("on-screen",entry.isIntersecting)).observe(document.querySelector(".launch"));
+  }
 
   /* =========================================================
      19. 3D Tilt Cards with Dynamic Cursor Spotlight
@@ -990,99 +1023,6 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
     }
   }
   initMagnetic();
-
-  /* =========================================================
-     22. Ambient Gravity Constellation Canvas
-     ========================================================= */
-  const canvas = document.getElementById('net-canvas');
-  if (canvas) {
-    const ctx = canvas.getContext('2d');
-    let w, h;
-    let particles = [];
-    const count = prefersReduced ? 0 : (window.innerWidth < 768 ? 30 : 65);
-    let mousePos = { x: -1000, y: -1000 };
-
-    function resizeCanvas() {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    window.addEventListener('mousemove', (e) => {
-      mousePos.x = e.clientX;
-      mousePos.y = e.clientY;
-    });
-
-    function initParticles() {
-      particles = [];
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.35,
-          vy: (Math.random() - 0.5) * 0.35,
-          r: Math.random() * 1.5 + 0.6
-        });
-      }
-    }
-    initParticles();
-    window.addEventListener('resize', initParticles);
-
-    function drawConstellation() {
-      ctx.clearRect(0, 0, w, h);
-
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-
-        const mdx = mousePos.x - p.x;
-        const mdy = mousePos.y - p.y;
-        const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
-        if (mdist < 160) {
-          p.x += mdx * 0.008;
-          p.y += mdy * 0.008;
-        }
-
-        const themeParticleColors = {
-          emerald: { dot: 'rgba(57, 255, 156, 0.45)', line: 'rgba(56, 189, 248,' },
-          violet:  { dot: 'rgba(192, 132, 252, 0.45)', line: 'rgba(129, 140, 248,' },
-          cyan:    { dot: 'rgba(0, 240, 255, 0.45)', line: 'rgba(56, 189, 248,' },
-          amber:   { dot: 'rgba(245, 158, 11, 0.45)', line: 'rgba(251, 191, 36,' }
-        };
-        const palette = themeParticleColors[currentTheme] || themeParticleColors.emerald;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = palette.dot;
-        ctx.fill();
-
-        for (let j = i + 1; j < particles.length; j++) {
-          const q = particles[j];
-          const dx = p.x - q.x;
-          const dy = p.y - q.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          if (dist < 130) {
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = `${palette.line} ${0.14 * (1 - dist / 130)})`;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          }
-        }
-      }
-
-      requestAnimationFrame(drawConstellation);
-    }
-
-    if (!prefersReduced) drawConstellation();
-  }
 
   /* =========================================================
      23. Dynamic Portfolio Fetcher & MongoDB Hydration
@@ -1158,7 +1098,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
             dynamicProjectsList.push(`${idx + 1}. ${p.title} (${p.category.toUpperCase()})`);
 
             return `
-              <article class="project-card tilt-card in" data-category="${p.category}" data-reveal>
+              <article class="project-card tilt-card" data-category="${p.category}" data-reveal>
                 <div class="project-card-glow"></div>
                 <div class="project-preview-wrap">
                   <img src="${p.imageUrl || 'fintrack.jpg'}" alt="${escapeHtml(p.title)}" class="project-img" loading="lazy">
@@ -1226,7 +1166,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
         const skillsGrid = document.querySelector('.skills-grid');
         if (skillsGrid) {
           skillsGrid.innerHTML = Object.values(categories).map(cat => `
-            <div class="skill-category-card in" data-reveal>
+            <div class="skill-category-card" data-reveal>
               <div class="category-header">
                 <div class="cat-icon">${cat.icon}</div>
                 <div>
@@ -1242,7 +1182,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
                       <span class="skill-pct">${s.proficiency}%</span>
                     </div>
                     <div class="progress-track">
-                      <div class="progress-bar-fill" style="--w: ${s.proficiency}%; width: ${s.proficiency}%;"></div>
+                      <div class="progress-bar-fill" style="--w: ${s.proficiency}%;"></div>
                     </div>
                   </div>
                 `).join('')}
@@ -1258,7 +1198,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
         if (timelineContainer) {
           const pathGlow = `<div class="timeline-path"><div class="timeline-progress-glow" id="timelineProgress"></div></div>`;
           const entriesHtml = timeline.map(t => `
-            <div class="timeline-entry in" data-reveal>
+            <div class="timeline-entry" data-reveal>
               <div class="timeline-marker">
                 <div class="marker-core"></div>
               </div>
@@ -1281,7 +1221,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
       console.warn('Using embedded portfolio dataset fallback.');
     }
   }
-  loadDynamicPortfolio();
+  loadDynamicPortfolio().finally(initScrollReveal);
 
   /* =========================================================
      24. Interactive Contact Form Validation & Submission
@@ -1413,7 +1353,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
         else if (!isEmailValid) formEmail.focus();
         else if (!isMsgValid) formMsg.focus();
 
-        playAudioFeedback(180, 'sawtooth', 0.12);
+        playSynthSound('click');
         return;
       }
 
@@ -1422,7 +1362,7 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
       const subject = formSubject?.value.trim() || 'General Inquiry';
       const message = formMsg.value.trim();
 
-      if (formAlert) formAlert.style.display = 'none';
+      if (formAlert) formAlert.className = 'form-status-alert';
       submitBtn.disabled = true;
       const btnText = submitBtn.querySelector('.btn-text');
       const btnSpinner = submitBtn.querySelector('.btn-loading-spinner');
@@ -1441,15 +1381,15 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
         if (btnText) btnText.textContent = 'Send Message 🚀';
         if (btnSpinner) btnSpinner.style.display = 'none';
 
-        if (data.success) {
+        if (res.ok && data.success) {
           fireConfetti(160);
-          playAudioFeedback(520, 'sine', 0.15);
+          playSynthSound('success');
 
           if (formAlert) {
             formAlert.className = 'form-status-alert success';
-            formAlert.innerHTML = `✅ Thank you, <strong>${escapeHtml(name)}</strong>! Your message has been received and saved. A confirmation copy has been sent to your email.`;
+            formAlert.innerHTML = `✅ Thank you, <strong>${escapeHtml(name)}</strong>! Your message has been received and saved.`;
           }
-          showToast('🚀 Message saved & email notification dispatched!');
+          showToast('🚀 Message saved!');
 
           // Reset form fields and valid state
           contactForm.reset();
@@ -1472,17 +1412,10 @@ LinkedIn: <a href="https://www.linkedin.com/in/ratul-shee/" target="_blank" clas
         if (btnText) btnText.textContent = 'Send Message 🚀';
         if (btnSpinner) btnSpinner.style.display = 'none';
 
-        fireConfetti(120);
         if (formAlert) {
-          formAlert.className = 'form-status-alert success';
-          formAlert.innerHTML = `✅ Thank you, <strong>${escapeHtml(name)}</strong>! Your message has been received.`;
+          formAlert.className = 'form-status-alert error';
+          formAlert.textContent = 'Delivery could not be confirmed. Your message is still here. Please retry or email me directly.';
         }
-        showToast('🚀 Message received!');
-        contactForm.reset();
-        [formName, formEmail, formSubject, formMsg].forEach(f => {
-          if (f) f.classList.remove('is-valid', 'is-invalid');
-        });
-        if (charCount) charCount.textContent = '0';
       }
     });
   }

@@ -32,6 +32,7 @@
 
   <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="drive.css">
+  <link rel="stylesheet" href="themes.css">
 </head>
 <body class="theme-emerald">
 
@@ -58,7 +59,7 @@
   <div class="theme-popup" id="themePopup" aria-hidden="true">
     <div class="theme-popup-header">
       <span>Color Theme Accent</span>
-      <button class="theme-popup-close" id="themeCloseBtn">✕</button>
+      <button class="theme-popup-close" id="themeCloseBtn" aria-label="Close themes">✕</button>
     </div>
     <div class="theme-options-grid">
       <button class="theme-opt active" data-theme="emerald">
@@ -383,7 +384,7 @@
 
       <div class="nav-actions">
         <!-- Theme Accent Switcher Trigger -->
-        <button class="theme-trigger-btn magnetic" id="themeTriggerBtn" aria-label="Change Color Theme" title="Switch Theme Accent">
+        <button class="theme-trigger-btn magnetic" id="themeTriggerBtn" aria-controls="themePopup" aria-label="Change Color Theme" title="Switch Theme Accent">
           <span class="theme-dot-preview" id="themeDotPreview"></span>
           <span class="theme-label-txt">Theme</span>
         </button>
@@ -423,7 +424,7 @@
         <h1 class="hero-name-gradient">Ratul Shee</h1>
         <h2>Full-stack developer</h2>
         <p class="hero-tagline">I build web apps with React and Node.js, and connect hardware to the web with ESP32.</p>
-        <div class="hero-actions" data-reveal>
+        <div class="hero-actions">
           <a href="#projects" class="btn btn-primary magnetic" id="heroViewProjectsBtn">
             <span class="btn-text">View projects</span>
             <svg viewBox="0 0 24 24" class="btn-icon"><path d="M5 12h14M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -457,10 +458,11 @@
       </div>
       <div id="arcade">
         <div class="track"><canvas id="road" aria-label="Alpine Run driving game"></canvas>
-          <div class="hud"><b>/// &nbsp; ALPINE RUN</b><output id="record"></output></div>
+          <div class="hud"><b>/// &nbsp; ALPINE RUN</b><output id="record" aria-live="off"></output></div>
           <div id="result" role="status"></div>
         </div>
-        <div class="controls"><button id="go">▶︎ &nbsp; Play game</button>
+        <div id="drivingHelp">Dodge barriers · Steer with ← → or A / D</div>
+        <div class="controls"><button id="go" aria-describedby="drivingHelp">▶︎ &nbsp; Play game</button>
           <button id="motorSound" aria-label="Toggle sound effects" aria-pressed="false">Sound off</button>
           <button data-dir="-1" aria-label="Steer left">←</button><button data-dir="1" aria-label="Steer right">→</button>
         </div>
@@ -1217,7 +1219,7 @@
 
               <div class="form-group">
                 <label for="formMsg">Message <span class="req">*</span></label>
-                <textarea id="formMsg" name="message" class="form-textarea" rows="4" placeholder="Tell me about your project, timeline, or idea..." required></textarea>
+                <textarea id="formMsg" maxlength="500" name="message" class="form-textarea" rows="4" placeholder="Tell me about your project, timeline, or idea..." required></textarea>
                 <div class="form-char-count"><span id="charCount">0</span>/500 characters</div>
               </div>
 
@@ -1237,7 +1239,7 @@
   </main>
 
   <!-- MODERN FOOTER -->
-  <footer class="footer">
+  <footer class="footer" data-reveal>
     <div class="section-inner footer-inner">
       <div class="footer-left">
         <a href="#hero" class="logo-small">

@@ -43,42 +43,6 @@
 /* =========================================================
    THEME COLOR SCHEMES
    ========================================================= */
-body.theme-emerald {
-  --neon-green:      #39ff9c;
-  --neon-green-glow: rgba(57, 255, 156, 0.4);
-  --neon-blue:       #38bdf8;
-  --neon-blue-glow:  rgba(56, 189, 248, 0.4);
-  --neon-purple:     #a855f7;
-  --neon-amber:      #f59e0b;
-}
-
-body.theme-violet {
-  --neon-green:      #c084fc;
-  --neon-green-glow: rgba(192, 132, 252, 0.45);
-  --neon-blue:       #38bdf8;
-  --neon-blue-glow:  rgba(56, 189, 248, 0.45);
-  --neon-purple:     #818cf8;
-  --neon-amber:      #f472b6;
-}
-
-body.theme-cyan {
-  --neon-green:      #00f0ff;
-  --neon-green-glow: rgba(0, 240, 255, 0.45);
-  --neon-blue:       #38bdf8;
-  --neon-blue-glow:  rgba(56, 189, 248, 0.45);
-  --neon-purple:     #818cf8;
-  --neon-amber:      #06b6d4;
-}
-
-body.theme-amber {
-  --neon-green:      #f59e0b;
-  --neon-green-glow: rgba(245, 158, 11, 0.45);
-  --neon-blue:       #fbbf24;
-  --neon-blue-glow:  rgba(251, 191, 36, 0.45);
-  --neon-purple:     #fb923c;
-  --neon-amber:      #eab308;
-}
-
 /* =========================================================
    Base & Reset
    ========================================================= */
