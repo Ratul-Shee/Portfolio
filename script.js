@@ -129,7 +129,12 @@ function initPortfolioApp() {
       soundLabel.textContent = 'SFX: OFF';
     }
     localStorage.setItem('ratul_sfx_enabled', sfxEnabled);
+    window.dispatchEvent(new CustomEvent('arcade-audio',{detail:{enabled:sfxEnabled,context:audioCtx}}));
   }
+  window.addEventListener('arcade-start',()=>{
+    if(sfxEnabled)initAudio();
+    updateSoundUI();
+  });
   updateSoundUI();
 
   if (soundToggleBtn) {
@@ -143,6 +148,7 @@ function initPortfolioApp() {
   }
 
   document.addEventListener('click', (e) => {
+    if (e.target.closest('#arcade')) return;
     if (e.target.closest('a, button, .cmd-item, .arch-node, .filter-tab, .theme-opt')) {
       playSynthSound('click');
     }
@@ -277,7 +283,7 @@ function initPortfolioApp() {
       emerald: '#39ff9c',
       violet: '#c084fc',
       cyan: '#00f0ff',
-      amber: '#f59e0b'
+      amber: '#f59e0b', red: '#ff5365'
     };
     if (themeDotPreview) {
       themeDotPreview.style.background = swatchColors[theme] || '#39ff9c';
