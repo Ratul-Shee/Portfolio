@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const UserSchema = new mongoose.Schema({
   username: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  adminConfigPasswordHash: { type: String, select: false },
   role: { type: String, default: 'admin' }
 }, { timestamps: true });
 
