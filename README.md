@@ -37,11 +37,13 @@ npm start
 
 ---
 
-## 🔑 Admin Credentials
+## 🔑 Admin Access
 
-- **Username:** `admin`
-- **Password:** `admin123`
-*(Can be updated anytime inside the Admin Portal under Settings)*
+- Open the Admin Portal at `/admin`.
+- Configure `ADMIN_USER` and `ADMIN_PASS` privately in your deployment environment before exposing the admin portal. Use a unique, strong password; never commit real credentials or environment files to Git.
+- For an existing deployment, rotate any previously used default credentials and review existing admin accounts. Keep the environment variables in sync with the intended admin credentials.
+
+**Security:** Do not rely on default credentials. The server currently has fallback login values if the admin environment variables are unset. Configure both variables before deploying; changing a password only in the portal is not a substitute for securing the server configuration.
 
 ---
 
