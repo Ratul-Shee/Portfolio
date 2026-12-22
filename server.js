@@ -6,6 +6,8 @@ const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
 const nodemailer = require('nodemailer');
+const bcrypt = require('bcryptjs');
+const { timingSafeEqual, createHash } = require('crypto');
 
 const { protect } = require('./middleware/auth');
 const seedData = require('./seeder');
@@ -381,7 +383,7 @@ app.post('/api/auth/login', async (req, res) => {
     const expectedUser = process.env.ADMIN_USER;
     const expectedPass = process.env.ADMIN_PASS;
     const jwtSecret = process.env.JWT_SECRET;
-    if (!expectedUser || !expectedUser.trim() || !expectedPass || !expectedPass.trim() ||
+    if (!expectedUser || !expectedUser.trim() || !expectedPass || !expectedPass.trim() || Buffer.byteLength(expectedPass, 'utf8') > 72 ||
         !jwtSecret || jwtSecret.trim().length < 32) {
       return res.status(503).json({ success: false, error: 'Admin authentication is not configured.' });
     }
@@ -390,15 +392,31 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
     }
 
-    let user = await User.findOne({ username });
-
-    // Bootstrap only when the supplied private deployment credential matches.
-    // An existing account uses its stored password; no environment-password bypass.
-    if (!user && password === expectedPass) {
-      user = await User.create({ username: expectedUser, password: expectedPass, role: 'admin' });
+    let user = await User.findOne({ username }).select('+adminConfigPasswordHash');
+    if (user && user.role !== 'admin') {
+      return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
     }
 
-    if (!user || user.role !== 'admin' || !(await user.matchPassword(password))) {
+    // A private deployment credential is authoritative on first setup and
+    // after a real environment-password rotation. Remember a bcrypt hash of
+    // the last applied configuration so a later in-app password change is
+    // not silently undone by the old environment value.
+    const rotationRequired = !user || !user.adminConfigPasswordHash ||
+      !(await bcrypt.compare(expectedPass, user.adminConfigPasswordHash));
+    if (rotationRequired) {
+      const digest = value => createHash('sha256').update(value, 'utf8').digest();
+      if (!timingSafeEqual(digest(password), digest(expectedPass))) {
+        return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
+      }
+      const configHash = await bcrypt.hash(expectedPass, 10);
+      if (!user) {
+        user = await User.create({ username: expectedUser, password: expectedPass, role: 'admin', adminConfigPasswordHash: configHash });
+      } else {
+        user.password = expectedPass;
+        user.adminConfigPasswordHash = configHash;
+        await user.save();
+      }
+    } else if (!(await user.matchPassword(password))) {
       return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
     }
 
