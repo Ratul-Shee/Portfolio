@@ -19,14 +19,14 @@ const seedData = async () => {
     // 1. Admin User
     const adminCount = await User.countDocuments();
     if (adminCount === 0) {
-      const defaultUser = process.env.ADMIN_USER || 'admin';
-      const defaultPass = process.env.ADMIN_PASS || 'admin123';
-      await User.create({
-        username: defaultUser,
-        password: defaultPass,
-        role: 'admin'
-      });
-      console.log(`✓ Admin user created: ${defaultUser}`);
+      const adminUser = process.env.ADMIN_USER;
+      const adminPass = process.env.ADMIN_PASS;
+      if (adminUser?.trim() && adminPass?.trim()) {
+        await User.create({ username: adminUser, password: adminPass, role: 'admin' });
+        console.log('Admin user initialized.');
+      } else {
+        console.warn('Admin setup skipped: configure ADMIN_USER and ADMIN_PASS privately.');
+      }
     }
 
     // 2. Profile
