@@ -41,10 +41,10 @@ npm start
 
 - Open the Admin Portal at `/admin`.
 - Configure `ADMIN_USER`, `ADMIN_PASS`, and a unique, cryptographically random `JWT_SECRET` (at least 32 characters) privately in your deployment environment. Never commit credentials or environment files.
-- `ADMIN_USER` identifies the permitted admin. `ADMIN_PASS` bootstraps a new admin account; an existing account uses its stored password, which can be changed in Admin Settings. The environment password cannot reset an existing account via the login endpoint.
+- `ADMIN_USER` identifies the permitted admin. `ADMIN_PASS` is applied on the first successful login after setup or a deployment-password change. An existing account then uses its stored password, which can be changed in Admin Settings. An unchanged environment password cannot undo a subsequent in-app password change. Use a strong unique password of at most 72 UTF-8 bytes.
 - Configure `GMAIL_APP_PASSWORD` privately if email delivery is needed. Email delivery is disabled without it; SMTP certificate verification stays enabled.
 
-**Before deploying this change:** confirm the existing admin username matches `ADMIN_USER`, rotate any previously exposed admin password and Gmail app password through the relevant official account settings, and use a fresh `JWT_SECRET` to invalidate old sessions. Missing admin configuration disables authentication without disabling the public portfolio. Do not reuse credentials from Git history.
+**Before deploying this change:** confirm the existing admin username matches `ADMIN_USER`, set a new private `ADMIN_PASS`, revoke any exposed Gmail app password through Google Account settings, and use a fresh `JWT_SECRET` to invalidate old sessions. Missing admin configuration disables authentication without disabling the public portfolio. Do not reuse credentials from Git history.
 
 ---
 
