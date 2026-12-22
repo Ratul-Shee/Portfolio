@@ -6,6 +6,8 @@ const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
 const nodemailer = require('nodemailer');
+const bcrypt = require('bcryptjs');
+const { timingSafeEqual, createHash } = require('crypto');
 
 const { protect } = require('./middleware/auth');
 const seedData = require('./seeder');
@@ -90,7 +92,7 @@ app.use(async (req, res, next) => {
 // =========================================================
 function getMailTransporter() {
   const user = process.env.GMAIL_USER || 'ratulshee6@gmail.com';
-  const pass = (process.env.GMAIL_APP_PASSWORD || 'okzvewmksrwsdnlq').replace(/\s+/g, '');
+  const pass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
 
   if (!pass) {
     return null;
@@ -103,9 +105,6 @@ function getMailTransporter() {
     auth: {
       user: user,
       pass: pass
-    },
-    tls: {
-      rejectUnauthorized: false
     }
   });
 }
@@ -377,38 +376,48 @@ app.post('/api/contact', async (req, res) => {
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { username, password } = req.body;
-    if (!username || !password) {
+    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
       return res.status(400).json({ success: false, error: 'Username and password required.' });
     }
 
-    const expectedUser = process.env.ADMIN_USER || 'admin';
-    const expectedPass = process.env.ADMIN_PASS || 'admin123';
-
-    let user = await User.findOne({ username });
-
-    // Auto-create default admin if not existing in Atlas database
-    if (!user && username === expectedUser) {
-      user = await User.create({
-        username: expectedUser,
-        password: expectedPass,
-        role: 'admin'
-      });
-      console.log('✓ Admin user auto-initialized in database:', expectedUser);
+    const expectedUser = process.env.ADMIN_USER;
+    const expectedPass = process.env.ADMIN_PASS;
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!expectedUser || !expectedUser.trim() || !expectedPass || !expectedPass.trim() || Buffer.byteLength(expectedPass, 'utf8') > 72 ||
+        !jwtSecret || jwtSecret.trim().length < 32) {
+      return res.status(503).json({ success: false, error: 'Admin authentication is not configured.' });
     }
 
-    if (!user) {
+    if (username !== expectedUser) {
       return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
     }
 
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) {
-      // In case password was reset in environment variables
-      if (username === expectedUser && password === expectedPass) {
-        user.password = expectedPass;
-        await user.save();
-      } else {
+    let user = await User.findOne({ username }).select('+adminConfigPasswordHash');
+    if (user && user.role !== 'admin') {
+      return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
+    }
+
+    // A private deployment credential is authoritative on first setup and
+    // after a real environment-password rotation. Remember a bcrypt hash of
+    // the last applied configuration so a later in-app password change is
+    // not silently undone by the old environment value.
+    const rotationRequired = !user || !user.adminConfigPasswordHash ||
+      !(await bcrypt.compare(expectedPass, user.adminConfigPasswordHash));
+    if (rotationRequired) {
+      const digest = value => createHash('sha256').update(value, 'utf8').digest();
+      if (!timingSafeEqual(digest(password), digest(expectedPass))) {
         return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
       }
+      const configHash = await bcrypt.hash(expectedPass, 10);
+      if (!user) {
+        user = await User.create({ username: expectedUser, password: expectedPass, role: 'admin', adminConfigPasswordHash: configHash });
+      } else {
+        user.password = expectedPass;
+        user.adminConfigPasswordHash = configHash;
+        await user.save();
+      }
+    } else if (!(await user.matchPassword(password))) {
+      return res.status(401).json({ success: false, error: 'Invalid admin credentials.' });
     }
 
     const token = user.getSignedJwtToken();
@@ -419,7 +428,7 @@ app.post('/api/auth/login', async (req, res) => {
     });
   } catch (err) {
     console.error('Login error:', err);
-    res.status(500).json({ success: false, error: 'Authentication failed: ' + err.message });
+    res.status(500).json({ success: false, error: 'Authentication failed.' });
   }
 });
 
@@ -453,7 +462,7 @@ app.post('/api/auth/change-password', protect, async (req, res) => {
 // Check email configuration status
 app.get('/api/email/config', protect, (req, res) => {
   const user = process.env.GMAIL_USER || 'ratulshee6@gmail.com';
-  const hasPass = !!process.env.GMAIL_APP_PASSWORD && process.env.GMAIL_APP_PASSWORD.trim().length > 0;
+  const hasPass = Boolean((process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''));
   res.json({
     success: true,
     data: {

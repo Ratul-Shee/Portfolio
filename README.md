@@ -40,10 +40,11 @@ npm start
 ## 🔑 Admin Access
 
 - Open the Admin Portal at `/admin`.
-- Configure `ADMIN_USER` and `ADMIN_PASS` privately in your deployment environment before exposing the admin portal. Use a unique, strong password; never commit real credentials or environment files to Git.
-- For an existing deployment, rotate any previously used default credentials and review existing admin accounts. Keep the environment variables in sync with the intended admin credentials.
+- Configure `ADMIN_USER`, `ADMIN_PASS`, and a unique, cryptographically random `JWT_SECRET` (at least 32 characters) privately in your deployment environment. Never commit credentials or environment files.
+- `ADMIN_USER` identifies the permitted admin. `ADMIN_PASS` is applied on the first successful login after setup or a deployment-password change. An existing account then uses its stored password, which can be changed in Admin Settings. An unchanged environment password cannot undo a subsequent in-app password change. Use a strong unique password of at most 72 UTF-8 bytes.
+- Configure `GMAIL_APP_PASSWORD` privately if email delivery is needed. Email delivery is disabled without it; SMTP certificate verification stays enabled.
 
-**Security:** Do not rely on default credentials. The server currently has fallback login values if the admin environment variables are unset. Configure both variables before deploying; changing a password only in the portal is not a substitute for securing the server configuration.
+**Before deploying this change:** confirm the existing admin username matches `ADMIN_USER`, set a new private `ADMIN_PASS`, revoke any exposed Gmail app password through Google Account settings, and use a fresh `JWT_SECRET` to invalidate old sessions. Missing admin configuration disables authentication without disabling the public portfolio. Do not reuse credentials from Git history.
 
 ---
 
