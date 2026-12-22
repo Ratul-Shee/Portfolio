@@ -20,9 +20,11 @@ UserSchema.methods.matchPassword = async function (enteredPassword) {
 };
 
 UserSchema.methods.getSignedJwtToken = function () {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.trim().length < 32) throw new Error('JWT secret is not configured.');
   return jwt.sign(
     { id: this._id, username: this.username, role: this.role },
-    process.env.JWT_SECRET || 'fallback_secret_jwt_key',
+    secret,
     { expiresIn: '30d' }
   );
 };
